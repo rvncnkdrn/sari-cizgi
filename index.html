@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sarı Çizgi</title>
+<meta name="claude:search" content="Sarı Çizgi, M4 Kadıköy–Sabiha Gökçen metro hattında geçen, tek elle oynanan Türkçe bir renk eşleştirme bulmacası. Oyuncu sıradaki renkli yolculara dokunup aynı renkteki trene bindirir; uymayanlar sarı çizgide bekler, çizgi dolarsa oyun biter. Pembe, sarı ve beyaz, çizgi film gibi karakterli; Bus Jam tarzı metro oyunu.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ec0b83">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sarı Çizgi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <main id="home" class="screen">
+    <div class="poster">
+      <h1>Sarı<br>Çizgi</h1>
+      <p class="tag">Doğru yolcu, doğru tren.</p>
+    </div>
+    <div class="home-track" id="homeTrack" aria-hidden="true"></div>
+    <div class="home-line" aria-hidden="true"></div>
+    <div class="home-foot">
+      <div class="home-crowd" id="homeCrowd" aria-hidden="true"></div>
+      <div class="row">
+        <button class="btn soft" id="dailyBtn"><b>Günün seferi</b><small id="dailyInfo"></small></button>
+        <button class="btn soft" id="mapBtn"><b>Duraklar</b><small id="mapInfo"></small></button>
+        <button class="btn soft icon" id="homeSound"></button>
+      </div>
+      <button class="btn main big" id="playBtn"><b>Bin</b><small id="playInfo"></small></button>
+    </div>
+  </main>
+
+  <main id="game" class="screen" hidden>
+    <header class="wall">
+      <div class="sign"><span class="m4">M4</span><span class="stop"><b id="stopName"></b><small id="stopSub"></small></span></div>
+      <div class="next" id="next"></div>
+    </header>
+    <section class="track" id="track" aria-label="Perondaki tren"></section>
+    <section class="line" id="line" aria-label="Sarı çizgi"></section>
+    <section class="floor" id="floor" aria-label="Yolcu sıraları"></section>
+    <nav class="tools">
+      <button class="tool" data-tool="undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4.500 11H14a5 5 0 0 1 0 10h-2"/></svg><span>Geri al</span><i></i></button>
+      <button class="tool" data-tool="mix"><svg viewBox="0 0 24 24"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.300-1.500 4.500-3.500M21 7h-3c-2 0-3.300 1.500-4.500 3.500M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>Karıştır</span><i></i></button>
+      <button class="tool" data-tool="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15C6.500 13.500 5.500 11.700 5.500 9.500a6.500 6.500 0 0 1 13 0c0 2.200-1 4-3 5.500Z"/></svg><span>İpucu</span><i></i></button>
+      <button class="tool" id="menuBtn"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>Menü</span></button>
+    </nav>
+    <div id="stage" aria-hidden="true"></div>
+    <div id="coach" hidden></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <div id="veil" hidden></div>
+  <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden></section>
+  <div id="confetti" aria-hidden="true"></div>
+</div>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
