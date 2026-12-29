@@ -1,5 +1,5 @@
 /* Tüm oyun ilk açılışta telefona iner. Dosyaları değiştirince VERSION'ı artır. */
-const VERSION = 'sari-cizgi-3';
+const VERSION = 'sari-cizgi-7';
 const FILES = ['./', 'index.html', 'style.css', 'core.js', 'art.js', 'game.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

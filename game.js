@@ -23,6 +23,9 @@
   };
   const CHAIN = ['Zincir!', 'Üst üste! Bunu gördün mü?', 'Dâhice!', 'Durdurulamıyor!'];
   const TOOL_NAME = { undo: 'Geri al', mix: 'Karıştır', hint: 'İpucu' };
+  // Ödül durakları: her 5. durak. Yardım hakları yalnızca buralarda kazanılır.
+  const REWARD = 5;
+  const isReward = (n) => (n + 1) % REWARD === 0;
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
   /* ---------- Kayıt ---------- */
@@ -30,9 +33,13 @@
   // iPhone uygulamasında Swift tarafı window.NativeApp'i verir (ios/SariCizgi/GameViewController.swift).
   const native = window.NativeApp || null;
   const tell = (type, value) => { try { window.webkit.messageHandlers.native.postMessage({ type, value }); } catch (e) { /* köprü yoksa yok say */ } };
-  const fresh = { n: 0, stars: {}, tools: { undo: 3, mix: 3, hint: 3 }, sound: true, daily: { last: '', streak: 0 }, run: null };
-  let save = fresh;
-  try { save = Object.assign({}, fresh, JSON.parse((native ? native.saved : localStorage.getItem(KEY)) || '{}')); } catch (e) { /* kayıt yoksa sıfırdan */ }
+  const fresh = { n: 0, stars: {}, tools: { undo: 0, mix: 0, hint: 0 }, gifts: 0, sound: true, daily: { last: '', streak: 0 }, run: null };
+  let save = fresh, had = {};
+  try { had = JSON.parse((native ? native.saved : localStorage.getItem(KEY)) || '{}'); save = Object.assign({}, fresh, had); } catch (e) { /* kayıt yoksa sıfırdan */ }
+  // Eski kuralla (3 koltuklu tren) yarım kalan durak yeni kuralla baştan başlar.
+  try { if (save.run && save.run.state.buses.some((b) => b.n !== Core.SEATS)) save.run = null; } catch (e) { save.run = null; }
+  // Ödül duraklarından önceki kayıt: haklar bir kez sıfırlanır, geçilmiş ödül durakları sayılmış olur.
+  if (had.n !== undefined && had.gifts === undefined) { save.tools = { undo: 0, mix: 0, hint: 0 }; save.gifts = Math.floor(save.n / REWARD); }
   function store() {
     if (native) { tell('save', JSON.stringify(save)); return; }
     try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* kayıtsız da oynanır */ }
@@ -188,7 +195,7 @@
   function drawNext(bi) {
     const s = run.state, left = s.buses.length - bi;
     $('next').innerHTML = s.buses.slice(bi + 1, bi + 4).map((b) =>
-      `<div class="chip" role="img" aria-label="Sıradaki tren ${COLORS[b.c].name}" style="--c:${COLORS[b.c].d}">${Art.pax(b.c)}${b.n > 3 ? `<i>${b.n}</i>` : ''}</div>`).join('');
+      `<div class="chip" role="img" aria-label="Sıradaki tren ${COLORS[b.c].name}" style="--c:${COLORS[b.c].d}">${Art.pax(b.c)}</div>`).join('');
     $('stopSub').textContent = left > 1 ? `${left} tren kaldı` : left === 1 ? 'Son tren' : 'Tamam';
   }
 
@@ -207,6 +214,8 @@
     els = new Map();
     $('stage').innerHTML = '';
     $('track').innerHTML = '';
+    $('badge').innerHTML = run.mode === 'line' && isReward(run.n) ? Art.gift : 'M4';
+    $('badge').classList.toggle('reward', run.mode === 'line' && isReward(run.n));
     $('stopName').textContent = run.mode === 'daily' ? 'Günün seferi' : stopName(run.n);
     $('floor').innerHTML = s.cols.map((_, i) => `<button class="col" data-col="${i}"><span class="more" hidden></span></button>`).join('');
     drawSlots();
@@ -317,8 +326,9 @@
           ? `Tren ${need}. Öndeki ${need} yolcuya dokun.`
           : `Önde ${need} yok. Bu yolcu sarı çizgide beklesin.`;
       }
-    } else if (run.n === 1 && taps < 5) text = 'Sarı çizgide 5 yer var. Dolarsa oyun biter.';
+    } else if (run.n === 1 && taps < 5) text = `Sarı çizgide ${Core.BENCH} yer var. Dolarsa oyun biter.`;
     else if (run.n === 2 && taps < 4) text = 'Sağ üstte sıradaki trenleri görürsün.';
+    else if (run.n === 4 && taps < 4) text = 'Ödül durağı! Bitirince her yardımdan bir hak kazanırsın.';
     else if (run.n === 10 && taps < 4) text = 'Soru işaretli yolcunun rengi öne gelince belli olur.';
     if (text) { c.textContent = text; c.hidden = false; }
   }
@@ -333,7 +343,8 @@
 
   /* ---------- Yardımcılar ---------- */
   function useTool(t) {
-    if (over || busy || !save.tools[t]) return;
+    if (over || busy) return;
+    if (!save.tools[t]) { toast(`Hakkın yok. ${stopName(save.n - save.n % REWARD + REWARD - 1)} durağında kazanırsın.`); return; }
     if (t === 'undo') {
       if (!run.hist.length) return;
       run.state = run.hist.pop();
@@ -380,9 +391,10 @@
       save.n = Math.max(save.n, n + 1);
     }
     let gift = '';
-    if (firstTime && (st === 3 || daily)) {
-      const t = Object.keys(save.tools).sort((a, b) => save.tools[a] - save.tools[b])[0];
-      if (save.tools[t] < 9) { save.tools[t]++; gift = `<div class="gift">+1 ${TOOL_NAME[t]}</div>`; }
+    if (!daily && isReward(n) && (n + 1) / REWARD > save.gifts) {
+      save.gifts = (n + 1) / REWARD;
+      Object.keys(save.tools).forEach((t) => { save.tools[t] = Math.min(9, save.tools[t] + 1); });
+      gift = `<div class="gift">${Art.gift}<span><b>Ödül durağı!</b>${Object.values(TOOL_NAME).map((t) => `+1 ${t}`).join(', ')}</span></div>`;
     }
     save.run = null; store();
     sfx.win(); buzz('win'); confetti();
@@ -392,12 +404,20 @@
     openSheet(`
       <div class="stars" role="img" aria-label="${st} yıldız">${[1, 2, 3].map((i) => Art.star(i <= st)).join('')}</div>
       <h2 id="sheetTitle">${title}</h2>
-      <p>${line}${st < 3 ? ' Üç yıldız için çizgide en çok 3 kişi beklet.' : ''}</p>
+      <p>${line}${st < 3 ? ` Üç yıldız için çizgide en çok ${Core.BENCH - 1} kişi beklet.` : ''}</p>
       ${gift}
-      ${daily || end ? '' : `<div class="leg"><span>${stopName(n)}</span><span>${stopName(n + 1)}</span></div>`}
+      ${daily ? '' : firstTime ? strip(n, n % REWARD + 1) : strip(save.n, save.n % REWARD)}
       <div class="row"><button class="btn soft" id="shHome"><b>Ana ekran</b></button><button class="btn soft" id="shAgain"><b>Tekrar oyna</b></button></div>
       <button class="btn main big" id="shNext"><b>${daily ? 'Hatta devam et' : 'Sonraki durak'}</b></button>`,
     { shHome: home, shAgain: restart, shNext: () => startLine(daily ? save.n : n + 1) });
+  }
+
+  // Sıradaki ödül durağına giden 5 duraklık yol. done: bu yolda geçilen durak sayısı.
+  function strip(n, done) {
+    const goal = n - n % REWARD + REWARD - 1, left = REWARD - done;
+    const text = left ? `Ödüle ${left} durak: ${stopName(goal)}` : `${stopName(goal)} ödülü senin`;
+    return `<div class="strip"><div class="dots" aria-hidden="true">${Array.from({ length: REWARD }, (_, i) =>
+      `<i class="${i < done ? 'on' : i === done ? 'now' : ''}">${i === REWARD - 1 ? Art.gift : ''}</i>`).join('')}</div><small>${text}</small></div>`;
   }
 
   function lose() {
@@ -448,7 +468,9 @@
       const n = a + i, st = save.stars[n] || 0;
       const cls = n === save.n ? 'now' : n > save.n ? 'lock' : '';
       const right = n === save.n ? '<em>Buradasın</em>' : st ? [1, 2, 3].map((k) => Art.star(k <= st)).join('') : '';
-      return `<li><button class="${cls}" data-n="${n}" ${n > save.n ? 'disabled' : ''}>${stopName(n)}<span class="st" ${st ? `role="img" aria-label="${st} yıldız"` : ''}>${right}</span></button></li>`;
+      const mark = isReward(n) ? `<span class="mark">${Art.gift}</span>` : '';
+      const name = isReward(n) ? `<span>${stopName(n)}<small>${n < save.n ? 'Ödül alındı' : 'Ödül durağı'}</small></span>` : stopName(n);
+      return `<li><button class="${cls}${isReward(n) ? ' reward' : ''}" data-n="${n}" ${n > save.n ? 'disabled' : ''}>${mark}${name}<span class="st" ${st ? `role="img" aria-label="${st} yıldız"` : ''}>${right}</span></button></li>`;
     }).join('');
     openSheet(`<h2 id="sheetTitle">${t % 2 ? 'Kadıköy yönü' : 'Sabiha Gökçen yönü'}</h2><ul class="stops">${rows}</ul><button class="btn main" id="shBack"><b>Kapat</b></button>`, { shBack: closeSheet });
     $('veil').onclick = closeSheet;
@@ -499,6 +521,7 @@
     const n = resumable('line') ? save.run.n : save.n;
     $('playBtn').querySelector('b').textContent = resumable('line') ? 'Devam et' : 'Bin';
     $('playInfo').textContent = `${stopName(n)}, ${n % STOPS.length + 1}. durak`;
+    $('homeStrip').innerHTML = strip(save.n, save.n % REWARD);
     const done = save.daily.last === today(), k = streak();
     $('dailyInfo').textContent = done ? `Bugün tamam, ${k} gün` : k ? `${k} gün üst üste` : 'Bugün seni bekliyor';
     $('mapInfo').textContent = `${save.n % STOPS.length}/${STOPS.length}`;

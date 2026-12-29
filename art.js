@@ -47,5 +47,7 @@
   const star = (on) => `<svg viewBox="0 0 24 24"><path d="m12 2.500 2.900 6.100 6.600.900-4.800 4.600 1.200 6.700L12 17.600l-5.900 3.200 1.200-6.700L2.500 9.500l6.600-.900Z" fill="${on ? '#ffd60a' : '#e9dcef'}" stroke="${on ? INK : '#cdb9d6'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   const sound = (on) => `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500Z"/>${on ? '<path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="m16 9.500 5 5M21 9.500l-5 5"/>'}</svg>`;
 
-  self.Art = { COLORS, pax, mystery, star, sound };
+  const gift = `<svg viewBox="0 0 24 24"><path d="M12 7.500C9 7.500 6 6.500 6 4.500S9.500 1.800 12 7.500c2.500-5.700 6-5 6-3s-3 3-6 3Z" fill="#fff" stroke="${INK}" stroke-width="1.800" stroke-linejoin="round"/><path d="M4 12h16v8.500q0 1.500-1.500 1.500h-13Q4 22 4 20.500Z" fill="#ff3b4e" stroke="${INK}" stroke-width="1.800" stroke-linejoin="round"/><rect x="2.500" y="7.500" width="19" height="5" rx="1.500" fill="#ff3b4e" stroke="${INK}" stroke-width="1.800"/><path d="M10 7.500h4V22h-4Z" fill="#ffd60a" stroke="${INK}" stroke-width="1.800" stroke-linejoin="round"/></svg>`;
+
+  self.Art = { COLORS, pax, mystery, star, sound, gift };
 })();
